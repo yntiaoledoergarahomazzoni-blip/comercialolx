@@ -100,10 +100,7 @@ const pickupPeriods = Array.from({ length: 28 }, (_, i) => {
   return `${format(480 + i * 30)} – ${format(510 + i * 30)}`;
 });
 const randomToken = () => {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes = crypto.randomBytes(12);
-  const value = [...bytes].map(n => alphabet[n % alphabet.length]).join('');
-  return value.match(/.{1,4}/g).join('-');
+  return String(crypto.randomInt(0, 10000)).padStart(4, '0');
 };
 const tokenHash = value => crypto.createHash('sha256').update(clean(value).toUpperCase()).digest('hex');
 const publicNumber = async () => {
@@ -199,7 +196,7 @@ app.post('/api/auth/logout', (req, res) => {
 
 app.post('/api/client/session', tokenLimit, needDb, asyncRoute(async (req, res) => {
   if (sessionSecret.length < 32) return fail(res, 503, 'Configure uma chave de sessão segura no servidor.');
-  const parsed = z.object({ token: z.string().min(12).max(20) }).safeParse(req.body);
+  const parsed = z.object({ token: z.string().regex(/^\d{4}$/) }).safeParse(req.body);
   if (!parsed.success) return fail(res, 400, 'Informe uma chave válida.');
   const hash = tokenHash(parsed.data.token);
   const snap = await db.collection('access_tokens').doc(hash).get();
